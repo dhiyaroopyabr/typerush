@@ -1,8 +1,9 @@
 import { io } from "socket.io-client";
+import { SERVER_URL } from "@/utils/constants";
 
 // DAY 1: One shared Socket.IO client instance for the entire React application.
 export const socket = io(
-  process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000",
+  SERVER_URL,
   { autoConnect: false, reconnection: true, reconnectionAttempts: 8, reconnectionDelay: 800 }
 );
 
