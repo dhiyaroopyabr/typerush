@@ -1,18 +1,35 @@
-export type GameMode = "english" | "javascript" | "python" | "cpp";
-export interface Player {
-  id: string; name: string; isHost: boolean; ready: boolean; connected: boolean;
-  progress: number; wpm: number; accuracy: number; finished: boolean; outcome: string;
-}
+import type { Player, Spectator } from "./player";
+import type { GameMode, RaceType, Result, TrackSelection } from "./race";
+
+export type { GameMode, Player, RaceType, Result, Spectator };
+
+export type RoomStatus = "waiting" | "countdown" | "racing" | "finish_window" | "finished";
+
 export interface Room {
-  code: string; hostId: string; status: "waiting" | "countdown" | "racing" | "finished";
-  mode: GameMode; passage: string | null; maxPlayers: number; playerCount: number;
-  spectatorCount: number; startAt: number | null; startedAt: number | null;
-  players: Player[]; spectators: { id: string; name: string }[];
+  code: string;
+  hostId: string;
+  status: RoomStatus;
+  mode: GameMode;
+  modeSelection: TrackSelection;
+  raceType: RaceType;
+  durationSeconds: number;
+  passageIndex: number | null;
+  isPrivate: boolean;
+  passage: string | null;
+  maxPlayers: number;
+  playerCount: number;
+  spectatorCount: number;
+  startAt: number | null;
+  startedAt: number | null;
+  raceDeadlineAt: number | null;
+  firstFinishAt: number | null;
+  finishWindowEndsAt: number | null;
+  players: Player[];
+  spectators: Spectator[];
 }
-export interface Result {
-  playerId: string; name: string; position: number | null; wpm: number;
-  accuracy: number; progress: number; finishTimeMs: number | null; outcome: string;
-}
+
 export interface AckResponse<T = { room: Room }> {
-  ok: boolean; data?: T; error?: { code: string; message: string };
+  ok: boolean;
+  data?: T;
+  error?: { code: string; message: string };
 }
