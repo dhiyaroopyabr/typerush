@@ -1,10 +1,14 @@
 node_modules/
 .next/
+client/.next-dev/
 .env
 .env.local
 .env.*.local
 coverage/
 dist/
 *.log
+*.tsbuildinfo
 .DS_Store
-server/prisma/dev.db
+AGENTS.md
+.agents/
+design-system/

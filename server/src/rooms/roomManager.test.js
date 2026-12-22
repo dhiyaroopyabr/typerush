@@ -2,8 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createRoom, addPlayerToRoom, getRoom, getRoomSnapshot,
-  removePlayer, activeRoomCount, resetRoomsForTests, detachSocket, resumePlayer
+  createRoom, addPlayerToRoom, addSpectator, getRoom, getRoomSnapshot,
+  removePlayer, removeSpectator, activeRoomCount, resetRoomsForTests, detachSocket, resumePlayer,
+  updateRoomConfig, getPublicRooms
 } from "./roomManager.js";
 
 test("room manager supports multiple independent rooms", () => {
@@ -50,13 +51,76 @@ test("room snapshot is JSON serializable and does not expose reconnect tokens", 
   resetRoomsForTests();
 });
 
-test("host is reassigned and empty rooms are removed", () => {
+test("random track selection persists in room configuration and public summaries", () => {
+  resetRoomsForTests();
+  const { room } = createRoom("config-host", "Host");
+
+  updateRoomConfig(room, { mode: "javascript" });
+  assert.equal(room.mode, "javascript");
+  assert.equal(room.modeSelection, "javascript");
+
+  updateRoomConfig(room, { mode: "random" });
+  assert.equal(room.mode, "javascript");
+  assert.equal(room.modeSelection, "random");
+  assert.equal(getRoomSnapshot(room).modeSelection, "random");
+  updateRoomConfig(room, { isPrivate: false });
+  assert.equal(getPublicRooms()[0].mode, "random");
+  resetRoomsForTests();
+});
+
+test("host is reassigned and empty rooms remain available during the expiry window", () => {
   resetRoomsForTests();
   const { room, player: host } = createRoom("socket-g", "Player G");
   const { player: second } = addPlayerToRoom(room.code, "socket-h", "Player H");
   removePlayer(host.id, room.code);
   assert.equal(getRoom(room.code).hostId, second.id);
   removePlayer(second.id, room.code);
+  assert.equal(getRoom(room.code), room);
+  resetRoomsForTests();
+});
+
+test("empty rooms expire after five minutes and a player reconnect resets the timer", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  resetRoomsForTests();
+  const created = createRoom("old-socket", "Reconnecter");
+
+  detachSocket("old-socket");
+  t.mock.timers.tick(4 * 60 * 1000);
+  assert.equal(getRoom(created.room.code), created.room);
+
+  resumePlayer("new-socket", created.player.id, created.reconnectToken);
+  t.mock.timers.tick(5 * 60 * 1000);
+  assert.equal(getRoom(created.room.code), created.room);
+
+  detachSocket("new-socket");
+  t.mock.timers.tick(5 * 60 * 1000 - 1);
+  assert.equal(getRoom(created.room.code), created.room);
+  t.mock.timers.tick(1);
+  assert.equal(getRoom(created.room.code), null);
+  assert.equal(activeRoomCount(), 0);
+});
+
+test("a replacement host or spectator keeps an empty room from expiring", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  resetRoomsForTests();
+  const { room, player } = createRoom("empty-host", "Host");
+  removePlayer(player.id, room.code);
+
+  t.mock.timers.tick(60 * 1000);
+  const { player: replacementHost } = addPlayerToRoom(room.code, "replacement", "Replacement");
+  assert.equal(replacementHost.isHost, true);
+  assert.equal(room.hostId, replacementHost.id);
+  t.mock.timers.tick(5 * 60 * 1000);
+  assert.equal(getRoom(room.code), room);
+
+  removePlayer(replacementHost.id, room.code);
+  room.status = "finished";
+  addSpectator(room.code, "spectator", "Watcher");
+  t.mock.timers.tick(5 * 60 * 1000);
+  assert.equal(getRoom(room.code), room);
+
+  removeSpectator("spectator");
+  t.mock.timers.tick(5 * 60 * 1000);
   assert.equal(getRoom(room.code), null);
   resetRoomsForTests();
 });
