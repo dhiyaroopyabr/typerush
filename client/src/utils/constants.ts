@@ -1,7 +1,6 @@
 import type { GameMode, RaceType, TrackSelection } from "@/types/race";
 
 export const CREDENTIAL_KEY = "typerush.credentials.v1";
-export const PLAYER_PROFILE_KEY = "typerush.profile.v1";
 
 export const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000";
 

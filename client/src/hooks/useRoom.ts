@@ -7,7 +7,6 @@ import type {
   GameMode,
   PassageOption,
   PublicRoomSummary,
-  RaceHistoryItem,
   RaceType,
   Result,
   RoomConfigUpdate
@@ -42,7 +41,6 @@ export function useRoom({ onTypedTextSync, onRaceStarted }: UseRoomOptions) {
   const [results, setResults] = useState<Result[] | null>(null);
   const [progressUpdates, setProgressUpdates] = useState<Record<string, ProgressUpdate>>({});
   const [isSpectator, setIsSpectator] = useState(false);
-  const [history, setHistory] = useState<RaceHistoryItem[]>([]);
   const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
   const [passageOptions, setPassageOptions] = useState<PassageOption[]>([]);
 
@@ -253,17 +251,6 @@ export function useRoom({ onTypedTextSync, onRaceStarted }: UseRoomOptions) {
   }, [onRaceStarted, onTypedTextSync]);
 
   useEffect(() => {
-    fetch(`${SERVER_URL}/api/races`)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        if (payload?.ok && Array.isArray(payload.data)) setHistory(payload.data);
-      })
-      .catch(() => {
-        // Race history is optional when PostgreSQL is not configured.
-      });
-  }, [results]);
-
-  useEffect(() => {
     if (!room?.startAt || room.status !== "countdown") return;
     const timer = window.setInterval(() => {
       setCountdown(Math.max(0, Math.ceil((room.startAt! - Date.now()) / 1000)));
@@ -411,7 +398,6 @@ export function useRoom({ onTypedTextSync, onRaceStarted }: UseRoomOptions) {
     results,
     progressUpdates,
     isSpectator,
-    history,
     publicRooms,
     passageOptions,
     myPlayer,

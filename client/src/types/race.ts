@@ -40,20 +40,3 @@ export interface Result {
   finishTimeMs: number | null;
   outcome: string;
 }
-
-export interface RaceParticipantSummary {
-  playerName: string;
-  wpm: number;
-  accuracy: number;
-  finishPosition?: number | null;
-  outcome?: string;
-}
-
-export interface RaceHistoryItem {
-  id: string;
-  roomCode: string;
-  mode: string;
-  raceType?: string;
-  finishedAt: string;
-  participants: RaceParticipantSummary[];
-}

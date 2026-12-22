@@ -57,27 +57,10 @@ export function TrophyIcon(props: IconProps) {
   );
 }
 
-export function FlameIcon(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <path d="M12 2c.5 3.5 3 5.5 4.5 7.5a6.5 6.5 0 1 1-9 0c1.5-2 2-3.5 2-5.5 1 1 2 2 2.5-2Z" />
-    </svg>
-  );
-}
-
 export function CheckIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
       <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
-export function LockIcon(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <rect x="4" y="11" width="16" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
     </svg>
   );
 }
@@ -87,15 +70,6 @@ export function CopyIcon(props: IconProps) {
     <svg {...base(props)}>
       <rect x="9" y="9" width="12" height="12" rx="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
-
-export function UserIcon(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20a8 8 0 0 1 16 0" />
     </svg>
   );
 }

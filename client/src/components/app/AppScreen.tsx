@@ -9,7 +9,6 @@ import { LobbyPanel } from "@/components/lobby/LobbyPanel";
 import { RoomWaitingView } from "@/components/lobby/RoomWaitingView";
 import { RaceArena } from "@/components/race/RaceArena";
 import { RaceSidebar } from "@/components/race/RaceSidebar";
-import { RaceHistory } from "@/components/leaderboard/RaceHistory";
 import { useTypeRush } from "@/components/app/TypeRushProvider";
 import { TRANSITION_FAST } from "@/utils/motion";
 
@@ -167,10 +166,6 @@ export function AppScreen() {
             </motion.div>
           )}
         </AnimatePresence>
-
-        {!isLandingView && !isLiveRaceView && (
-          <RaceHistory history={roomState.history} />
-        )}
 
         {!isLandingView && (
           <footer className="mt-10 border-t border-ink/10 pt-5 text-center font-mono text-[11px] text-ink-dim">
