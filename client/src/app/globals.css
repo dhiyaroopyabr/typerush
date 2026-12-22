@@ -5,6 +5,8 @@
 
 :root {
   color-scheme: dark;
+  --font-ibm-plex-sans: "IBM Plex Sans";
+  --font-jetbrains-mono: "JetBrains Mono";
   --color-canvas: #323437;
   --color-surface: #2c2e31;
   --color-recessed: #25272a;
