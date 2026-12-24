@@ -11,6 +11,39 @@ import {
 
 const raceGenerations = new WeakMap();
 const MAX_TYPING_EVENTS_PER_SNAPSHOT = 128;
+const PROGRESS_BROADCAST_INTERVAL_MS = 40;
+
+function emitProgressUpdate(io, room, player) {
+  io.to(room.code).emit("race:progress", {
+    playerId: player.id,
+    name: player.name,
+    typedLength: Math.round((player.progress / 100) * room.passage.length),
+    progress: player.progress,
+    wpm: player.wpm,
+    rawWpm: player.rawWpm,
+    accuracy: player.accuracy,
+    finished: player.outcome === "finished" || player.outcome === "failed_accuracy"
+  });
+}
+
+function publishProgressUpdate(io, room, player, immediate = false) {
+  const elapsed = Date.now() - (player.lastTypingAt || 0);
+  if (immediate || elapsed >= PROGRESS_BROADCAST_INTERVAL_MS) {
+    clearTimeout(player.progressBroadcastTimer);
+    player.progressBroadcastTimer = null;
+    player.lastTypingAt = Date.now();
+    emitProgressUpdate(io, room, player);
+    return;
+  }
+  if (player.progressBroadcastTimer) return;
+
+  player.progressBroadcastTimer = setTimeout(() => {
+    player.progressBroadcastTimer = null;
+    if (room.status === "finished") return;
+    player.lastTypingAt = Date.now();
+    emitProgressUpdate(io, room, player);
+  }, PROGRESS_BROADCAST_INTERVAL_MS - elapsed);
+}
 
 export function publishRoom(io, room) {
   if (room) io.to(room.code).emit("room:updated", getRoomSnapshot(room));
@@ -86,6 +119,8 @@ export async function finalizeRace(io, room) {
   if (!room || room.status === "finished") return;
   const active = [...room.players.values()];
   for (const player of active) {
+    clearTimeout(player.progressBroadcastTimer);
+    player.progressBroadcastTimer = null;
     if (player.outcome === "racing") {
       player.outcome = room.raceType === "time_trial" && player.progress > 0 ? "finished" : "dnf";
     }
@@ -168,6 +203,8 @@ export function startRaceCountdown(io, room, options = {}) {
     }
 
     for (const p of room.players.values()) {
+      clearTimeout(p.progressBroadcastTimer);
+      p.progressBroadcastTimer = null;
       p.typedText = "";
       p.progress = 0;
       p.wpm = 0;
@@ -240,11 +277,6 @@ export function processTypingSnapshot(io, room, player, typedText, keystrokeEven
 
   const completed = hasCompletedPassage(nextText, room.passage);
   const now = Date.now();
-  if (player.lastTypingAt && now - player.lastTypingAt < 40 && !completed) {
-    return null;
-  }
-  player.lastTypingAt = now;
-
   const elapsed = now - room.startedAt;
   const previousOutcome = player.outcome;
   player.typedText = nextText;
@@ -280,17 +312,7 @@ export function processTypingSnapshot(io, room, player, typedText, keystrokeEven
   }
 
   const playerDone = player.outcome === "finished" || player.outcome === "failed_accuracy";
-
-  io.to(room.code).emit("race:progress", {
-    playerId: player.id,
-    name: player.name,
-    typedLength: Math.round((player.progress / 100) * room.passage.length),
-    progress: player.progress,
-    wpm: player.wpm,
-    rawWpm: player.rawWpm,
-    accuracy: player.accuracy,
-    finished: playerDone
-  });
+  publishProgressUpdate(io, room, player, playerDone);
 
   if (playerDone) {
     if (room.raceType !== "time_trial" && room.status === "racing") {

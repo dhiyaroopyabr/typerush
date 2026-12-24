@@ -99,6 +99,39 @@ test("corrected typos remain in keystroke accuracy and below-threshold finishers
   assert.equal(room.results[0].rankScore, 9.2);
 });
 
+test("rapid typing snapshots do not desynchronize a finisher", (t) => {
+  resetRoomsForTests();
+  t.after(resetRoomsForTests);
+
+  const { room, player } = createRoom("rapid-host", "Typer");
+  addPlayerToRoom(room.code, "rapid-guest", "Guest");
+  room.status = "racing";
+  room.passage = "cat dog";
+  room.startedAt = Date.now() - 1000;
+
+  const io = { to: () => ({ emit: () => {} }) };
+  const socket = mockSocket("rapid-host", room.code);
+  registerRoomHandlers(io, socket);
+
+  socket.emit("race:typing", {
+    typedText: "cat ",
+    keystrokes: insertEvents("cat ")
+  });
+  player.lastTypingAt = Date.now();
+  socket.emit("race:typing", {
+    typedText: "cat d",
+    keystrokes: insertEvents("d")
+  });
+  socket.emit("race:typing", {
+    typedText: "cat dog",
+    keystrokes: insertEvents("og")
+  });
+
+  assert.equal(player.typedText, "cat dog");
+  assert.equal(player.progress, 100);
+  assert.equal(player.outcome, "finished");
+});
+
 test("the final finisher ends the race immediately and broadcasts one leaderboard", () => {
   resetRoomsForTests();
   const first = createRoom("finish-a", "First");
